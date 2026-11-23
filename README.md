@@ -12,7 +12,7 @@ Each writeup documents an attack executed in a controlled, isolated home lab, th
 
 | Writeup | Focus | Key skills demonstrated |
 |---|---|---|
-| [UnrealIRCd Backdoor — CVE-2010-2075](./unrealircd-cve-2010-2075-writeup.md) | RCE via IRC service backdoor | Traffic analysis, Base64 evasion analysis, detection engineering, MITRE ATT&CK mapping |
+| [UnrealIRCd Backdoor — CVE-2010-2075](./unrealircd-cve-2010-2075-writeup.md) | RCE via IRC service backdoor; timing behavior of the exploit and why it matters for detection | Controlled single-variable testing, traffic and timing analysis, process-lineage evidence, detection logic, MITRE ATT&CK mapping |
 | [Nessus Host Discovery — Recon Footprint](./nessus-host-discovery-recon-writeup.md) | Active reconnaissance: ARP sweep, port probing, SNMP and banner disclosure | Traffic analysis, scanner fingerprinting, IOC extraction, MITRE ATT&CK mapping, detection logic design |
 
 > **Status of detection content.** No IDS or SIEM is deployed in this lab, and the targets have no firewall or detection rules. Wireshark filters are verified against the captures in this repository. Suricata/Snort-style and Wazuh-style rules are **proposed logic, not tested**, unless a writeup states otherwise.
