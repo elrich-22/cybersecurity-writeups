@@ -20,6 +20,8 @@ Nessus itself reported **no vulnerabilities**: every host shows 0 Critical / Hig
 
 The most significant finding from a defensive standpoint is the gap between the **scanner's report and the network capture**. The Nessus report is identical for all five hosts and carries no service data. The packet capture, however, shows that the scan exposed an **operating-system build** (via SNMP with the default community string), **service versions** (ProFTPD 1.3.5, Apache 2.4.7, IIS 7.5, CUPS 1.7) and the **open-port map** of both targets, all without a single vulnerability check. A discovery scan is therefore not harmless: it hands an attacker the inputs for the next phase (CVE lookup against known versions).
 
+The lab conditions amplify this disclosure. Neither target has firewall or detection rules configured and no IDS or SIEM was running, so every probe was answered and nothing generated an alert. The results describe a **best case for the attacker**, not what a hardened network would reveal.
+
 Outcome: two live targets profiled (`192.168.6.140` Windows, `192.168.6.141` Ubuntu), two infrastructure hosts identified, and a set of scanner-specific indicators and detection rules derived from the capture.
 
 ---
@@ -35,7 +37,8 @@ Outcome: two live targets profiled (`192.168.6.140` Windows, `192.168.6.141` Ubu
 | Infrastructure hosts | `192.168.6.1` and `192.168.6.254` (VMware virtual network devices, OUI `00:50:56`) — in the scan range, not targets |
 | Network segment | `192.168.6.0/24` (VMware virtual network, isolated) |
 | Scanner | Tenable Nessus Essentials, policy `reconocimiento` (host discovery) |
-| Analyst tooling | Nessus, Wireshark |
+| Analyst tooling | Nessus, Wireshark (Metasploit Framework is part of the lab but was not used in this phase) |
+| Defensive controls | None. No firewall or detection rules on either target, and no IDS/IPS or SIEM in the lab; detection in this exercise is manual, with Wireshark |
 | Evidence files | `Reconocimiento.pcapng` (3,533 packets, 177 s), `reconocimiento.html` (Nessus report export) |
 
 > **Note on addressing.** The Ubuntu target now answers on `.141`; in the UnrealIRCd writeup it was `.137`. DHCP assignments change between sessions, so IPs in different writeups should not be assumed to refer to the same VM without checking the MAC address.
@@ -118,7 +121,7 @@ Responses observed:
 | `192.168.6.1` | none | — | Silent: no SYN/ACK, no RST; probing lasted until 20:01:52 |
 | `192.168.6.254` | none | — | Silent: no SYN/ACK, no RST; probing lasted until 20:01:44 |
 
-> The difference in duration is itself informative: hosts that **reset** closed ports finish in about a minute, while hosts that **silently drop** packets force the scanner to wait out timeouts and retries (about 2.5 minutes). Port `8009` (default AJP port) and `9200` (default Elasticsearch port) on `.140` are identified by default port assignment only; no application data was exchanged on them in the capture.
+> The difference in duration is itself informative: hosts that **reset** closed ports finish in about a minute, while hosts that **silently drop** packets force the scanner to wait out timeouts and retries (about 2.5 minutes). The silent `.254` drew 629 packets from the scanner, against 308 and 202 for the two responding targets, because unanswered probes are retransmitted. Port `8009` (default AJP port) and `9200` (default Elasticsearch port) on `.140` are identified by default port assignment only; no application data was exchanged on them in the capture.
 
 ### 5.3 UDP probing and SNMP
 
@@ -173,6 +176,18 @@ The capture contains background traffic that should be excluded before drawing c
 | ~128 ARP requests from `192.168.177.138` to `192.168.177.2` / `.254` | A host on a different subnet | Outside the lab segment; likely another VMware network seen by the capture interface |
 | SSDP (`239.255.255.250:1900`), mDNS and UDP/57621 broadcasts | `192.168.6.1` | Background chatter from the host PC |
 
+### 5.7 Effect of the lab conditions
+
+The lab is an idealized environment, and that shapes every result above:
+
+| Lab condition | Effect on the evidence |
+|---|---|
+| No firewall rules on the targets | Open ports completed the handshake and closed ports answered RST, so the full port map was obtained in about a minute per host. A host firewall that drops unsolicited packets would behave like `.1` and `.254`: no replies, a slower scan and far less information |
+| No filtering of banners and SNMP | FTP, HTTP and SNMP answered anyone who asked, which is why versions and the OS build were disclosed |
+| No IDS/IPS or SIEM | About 3,500 packets crossed the segment without a single alert. The capture was the only evidence of the scan, which is why it is analyzed in detail here |
+
+The findings should therefore be read as an **upper bound** of what this reconnaissance can reveal about these hosts, not as a prediction for a production network.
+
 ---
 
 ## 6. Indicators of Compromise / Indicators of Activity (IOCs)
@@ -206,11 +221,44 @@ This phase involves no compromise, so the indicators describe **scanner activity
 
 ## 8. Detection
 
-This section translates the analysis above into concrete detection logic, which is the primary deliverable of the exercise from a Blue Team perspective. Because the scan is a discovery run with no payload, **network telemetry is the primary source**; endpoint logs are expected to hold little beyond connection and firewall events.
+No detection tooling (IDS/IPS, SIEM, EDR) was deployed in this lab, and neither target has firewall or detection rules configured. The only observation point was Wireshark, so detection in this exercise was **manual and retrospective**. This section has two parts: what was verified against the capture (8.1), and detection logic proposed for a monitored environment, which was **not deployed and not tested** here (8.2 and 8.3).
 
-### 8.1 Network rules (Suricata / Snort)
+### 8.1 What the analyst could see with Wireshark (verified)
 
-Rule logic for a high SYN rate from a single source (the threshold counts SYN packets, not distinct ports, so it approximates a scan and should be tuned or correlated in the SIEM):
+For investigation over `Reconocimiento.pcapng`:
+
+| Objective | Display filter |
+|---|---|
+| ARP sweep from the scanner | `arp.opcode == 1 && arp.src.proto_ipv4 == 192.168.6.142` |
+| SYN probes (scan attempts) | `tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src == 192.168.6.142` |
+| Open ports (SYN/ACK replies) | `tcp.flags.syn == 1 && tcp.flags.ack == 1` |
+| Closed ports (resets) | `tcp.flags.reset == 1` |
+| UDP probes to ICS ports | `udp.dstport in {47808 44818 9600}` |
+| ICMP port unreachable | `icmp.type == 3 && icmp.code == 3` |
+| SNMP traffic | `snmp` |
+| Scanner User-Agent | `http.user_agent contains "MSIE 8.0"` |
+| FTP banners | `ftp.response.code == 220` |
+
+*Statistics → Conversations* shows the scanner (`192.168.6.142`) as the origin of the busiest conversations, and *Statistics → Endpoints* separates it from the background noise listed in 5.6. In an unmonitored lab this manual review is the only way the scan can be identified.
+
+### 8.2 Detection logic for a monitored environment (proposed, not deployed)
+
+Single-packet signatures cannot express *breadth*, which is what characterizes a scan. A sensor or SIEM would need aggregations such as:
+
+| Condition | Meaning |
+|---|---|
+| One source sends ARP *who-has* for ≥ 100 distinct addresses within 60 s | Subnet sweep |
+| One source sends SYN to ≥ 20 distinct ports on one host, or to ≥ 3 hosts, within 60 s | Port scan / host sweep |
+| One target returns ≥ 20 RST packets to the same source within 60 s | Scan seen from the victim's side |
+| Any SNMP request with community `public` from a non-management host | Default-credential probing |
+
+Correlating two independent sources (a network sensor and host firewall logs) would raise confidence. Sanctioned vulnerability scanners would need to be allow-listed by source IP and schedule to avoid false positives. The thresholds above are starting values derived from this capture, not tuned values.
+
+### 8.3 Illustrative rule logic (Suricata syntax, untested)
+
+The rules below were written from the indicators in section 6. They were **never loaded or run** in this lab. They are a starting point to validate (for example with `suricata -r Reconocimiento.pcapng`), not verified detections.
+
+High SYN rate from a single source (the threshold counts SYN packets, not distinct ports, so it approximates a scan):
 
 ```
 alert tcp any any -> $HOME_NET any (
@@ -222,7 +270,7 @@ alert tcp any any -> $HOME_NET any (
 )
 ```
 
-The legacy User-Agent observed in this capture:
+Legacy User-Agent observed in this capture:
 
 ```
 alert http any any -> $HOME_NET any (
@@ -234,7 +282,7 @@ alert http any any -> $HOME_NET any (
 )
 ```
 
-SNMP requests using the default community string (requires Suricata with the SNMP app-layer parser):
+SNMP request using the default community string (requires the Suricata SNMP app-layer parser):
 
 ```
 alert snmp any any -> $HOME_NET any (
@@ -255,37 +303,6 @@ alert udp any any -> $HOME_NET [47808,44818,9600] (
 )
 ```
 
-### 8.2 Behavioral and SIEM logic
-
-Rules that match single packets cannot express *breadth*. These conditions are better expressed as aggregations in the SIEM (Microsoft Sentinel in this lab) or in Zeek / arpwatch:
-
-| Condition | Meaning |
-|---|---|
-| One source sends ARP *who-has* for ≥ 100 distinct addresses within 60 s | Subnet sweep |
-| One source sends SYN to ≥ 20 distinct ports on one host, or to ≥ 3 hosts, within 60 s | Port scan / host sweep |
-| One target returns ≥ 20 RST packets to the same source within 60 s | Scan seen from the victim's side |
-| Any SNMP request with community `public` from a non-management host | Default-credential probing |
-
-Correlating **two independent sources** (network sensor plus host firewall logs) raises confidence and reduces false positives from legitimate vulnerability-management scans, which should be allow-listed by source IP and scheduled window.
-
-### 8.3 Wireshark analysis filters
-
-For retrospective investigation over `Reconocimiento.pcapng`:
-
-| Objective | Display filter |
-|---|---|
-| ARP sweep from the scanner | `arp.opcode == 1 && arp.src.proto_ipv4 == 192.168.6.142` |
-| SYN probes (scan attempts) | `tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src == 192.168.6.142` |
-| Open ports (SYN/ACK replies) | `tcp.flags.syn == 1 && tcp.flags.ack == 1` |
-| Closed ports (resets) | `tcp.flags.reset == 1` |
-| UDP probes to ICS ports | `udp.dstport in {47808 44818 9600}` |
-| ICMP port unreachable | `icmp.type == 3 && icmp.code == 3` |
-| SNMP traffic | `snmp` |
-| Scanner User-Agent | `http.user_agent contains "MSIE 8.0"` |
-| FTP banners | `ftp.response.code == 220` |
-
-Useful menus: *Statistics → Conversations* shows the scanner dominating the traffic, and *Statistics → Endpoints* separates the scanner from the background noise listed in 5.6.
-
 ---
 
 ## 9. Mitigation recommendations
@@ -294,7 +311,7 @@ Useful menus: *Statistics → Conversations* shows the scanner dominating the tr
 2. **Reduce banner and version disclosure.** Suppress version strings in the FTP, HTTP and IPP services (for example `ServerTokens Prod` in Apache, `ServerIdent off` in ProFTPD, removing `X-Powered-By` in IIS). It does not stop a determined attacker, but it removes free fingerprinting.
 3. **Patch or retire outdated software.** Windows 6.1 build 7601, IIS 7.5, Apache 2.4.7 and ProFTPD 1.3.5 are all old releases; the exact exposure of each should be validated with a vulnerability scan rather than assumed.
 4. **Close unnecessary services.** Services such as CUPS (631), rpcbind (111) and the AJP and Elasticsearch default ports should not be reachable from the whole segment.
-5. **Segment the network and enforce host firewalls.** Restrict which hosts can reach management and OT-type ports; the hosts that silently dropped probes (`.1`, `.254`) are the model to follow.
+5. **Segment the network and enable host firewalls.** The targets had no rules at all. Restrict which hosts can reach management and OT-type ports; the hosts that silently dropped probes (`.1`, `.254`) are the model to follow.
 6. **Deploy scan detection.** Implement the rules and aggregations in section 8 and allow-list the sanctioned scanner by IP and schedule.
 7. **Maintain an asset inventory.** Knowing which five hosts should exist on the segment turns "an ARP sweep found five hosts" from a discovery into a verification.
 
@@ -306,6 +323,7 @@ Useful menus: *Statistics → Conversations* shows the scanner dominating the tr
 - **The scanner report and the wire tell different stories.** Nessus showed the same two informational lines for every host, while the capture contained the OS, banners and open ports. Packet analysis recovers what summaries leave out.
 - **Detection of scanning is about breadth, not content.** Each probe is individually benign. What identifies the activity is one source touching many hosts and many ports in a short window, so single-packet signatures are weak and aggregation is strong.
 - **Tool defaults are useful but fragile indicators.** The 35-port list and the `MSIE 8.0` User-Agent identified this scanner immediately, but both are trivially changed. They are good enrichment, not a foundation, the same conclusion reached in the UnrealIRCd writeup about literal signatures.
+- **An ideal lab is a best case.** With no firewall rules and no detection tooling, every probe was answered and nothing alerted. The same scan against a filtered, monitored network would return less data and leave a different trail, so conclusions drawn here should state that limit.
 - **Clean evidence matters.** The capture contained unrelated DNS, ARP from another subnet and host broadcasts, and the VM clocks were an hour apart from the host. Documenting noise and clock offsets is part of producing evidence that someone else can verify.
 
 ---
