@@ -2,7 +2,7 @@
 
 Hands-on cybersecurity lab exercises with a focus on **detection and response (SOC L1 / Blue Team)**.
 
-Each writeup documents an attack executed in a controlled, isolated home lab, then analyzes it from a **defender's perspective** — reconstructing the attack chain, extracting indicators of compromise, mapping to MITRE ATT&CK, and producing concrete detection logic (Suricata/Snort signatures, Wazuh rules, and Wireshark analysis).
+Each writeup documents an attack executed in a controlled, isolated home lab, then analyzes it from a **defender's perspective** — reconstructing the attack chain, extracting indicators of compromise, mapping to MITRE ATT&CK, analyzing the captured traffic with Wireshark, and proposing detection logic (Suricata/Snort-style signatures and Wazuh-style rules).
 
 > All work in this repository is performed in a personal, network-isolated lab using intentionally vulnerable machines. No production systems, external networks, or third parties are involved.
 
@@ -13,6 +13,9 @@ Each writeup documents an attack executed in a controlled, isolated home lab, th
 | Writeup | Focus | Key skills demonstrated |
 |---|---|---|
 | [UnrealIRCd Backdoor — CVE-2010-2075](./unrealircd-cve-2010-2075-writeup.md) | RCE via IRC service backdoor | Traffic analysis, Base64 evasion analysis, detection engineering, MITRE ATT&CK mapping |
+| [Nessus Host Discovery — Recon Footprint](./nessus-host-discovery-recon-writeup.md) | Active reconnaissance: ARP sweep, port probing, SNMP and banner disclosure | Traffic analysis, scanner fingerprinting, IOC extraction, MITRE ATT&CK mapping, detection logic design |
+
+> **Status of detection content.** No IDS or SIEM is deployed in this lab, and the targets have no firewall or detection rules. Wireshark filters are verified against the captures in this repository. Suricata/Snort-style and Wazuh-style rules are **proposed logic, not tested**, unless a writeup states otherwise.
 
 ---
 
@@ -23,7 +26,8 @@ Each writeup documents an attack executed in a controlled, isolated home lab, th
 | Hypervisor | VMware Workstation Pro |
 | Attacker | Kali Linux |
 | Targets | Metasploitable2 / Metasploitable3 |
-| Analysis & detection | Wireshark, Nmap, Nessus, Metasploit Framework |
+| Analysis tooling | Wireshark, Nmap, Nessus, Metasploit Framework |
+| Detection tooling | None deployed — manual analysis with Wireshark |
 | Focus area | Blue Team / SOC Level 1 — detection, IOCs, incident analysis |
 
 ---
