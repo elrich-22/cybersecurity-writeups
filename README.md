@@ -12,6 +12,7 @@ Each writeup documents an attack executed in a controlled, isolated home lab: th
 
 | Writeup | Focus | Key skills demonstrated |
 |---|---|---|
+| [ProFTPD mod_copy — CVE-2015-3306](./proftpd-modcopy-cve-2015-3306-writeup.md) | Unauthenticated FTP file copy chained into web-shell RCE; two-service trace and orphaned reverse-shell lineage | Packet analysis across FTP and HTTP, cross-service correlation, host artifact hunting, MITRE ATT&CK mapping, detection logic |
 | [UnrealIRCd Backdoor — CVE-2010-2075](./unrealircd-cve-2010-2075-writeup.md) | RCE via IRC service backdoor; timing behavior of the exploit and why it matters for detection | Controlled single-variable testing, traffic and timing analysis, process-lineage evidence, detection logic, MITRE ATT&CK mapping |
 | [Nessus Host Discovery — Recon Footprint](./nessus-host-discovery-recon-writeup.md) | Active reconnaissance: ARP sweep, port probing, SNMP and banner disclosure | Traffic analysis, scanner fingerprinting, IOC extraction, MITRE ATT&CK mapping, detection logic design |
 
