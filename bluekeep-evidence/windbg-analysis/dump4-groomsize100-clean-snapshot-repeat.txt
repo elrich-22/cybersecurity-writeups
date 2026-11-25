@@ -1,0 +1,37 @@
+SYSTEM_SERVICE_EXCEPTION (3b)
+An exception happened while executing a system service routine.
+Arguments:
+Arg1: 00000000c0000005, Exception code that caused the BugCheck
+Arg2: fffff88002b06f91, Address of the instruction which caused the BugCheck
+Arg3: fffff8800c1b52c0, Address of the context record for the exception that caused the BugCheck
+Arg4: 0000000000000000, zero.
+
+Debug session time: Tue Nov 24 18:46:01.711 2026 (UTC - 6:00)
+System Uptime: 0 days 0:05:46.889
+
+Failure.Bucket:              0x3B_termdd!IcaChannelInputInternal
+Failure.Exception.IP.Address: 0xfffff88002b06f91
+Failure.Exception.IP.Module:  termdd
+Failure.Exception.IP.Offset:  0x2f91
+Hypervisor.Flags.ValueHex:    0x40 (VMware)
+
+CONTEXT: fffff8800c1b52c0 -- (.cxr 0xfffff8800c1b52c0)
+rax=000000000000019b rbx=fffffa8004fa02d0 rcx=000000000000019b
+rdx=fffff8800c1b5df0 rsi=0000000000000000 rdi=fffffa800575a010
+rip=fffff88002b06f91 rsp=fffff8800c1b5ca0 rbp=fffffa8005941a50
+
+termdd!IcaChannelInputInternal+0x17d:
+fffff880`02b06f91 ff10            call    qword ptr [rax] ds:002b:00000000`0000019b=????????????????
+
+PROCESS_NAME:  svchost.exe
+
+Context: snapshot "pre-groomsize-test" restored immediately before this attempt. Same exploit
+run on this clean state had, on its FIRST execution, completed with no crash and no session
+("Exploit completed, but no session was created", VM stayed up). This dump is from an
+IMMEDIATE re-run on that same post-attempt state (no second restore) -- it crashed with the
+same signature as every prior attempt, showing the crash/no-crash outcome is non-deterministic
+even with GROOMBASE, GROOMSIZE, GROOMCHANNEL and starting VM state all held constant.
+
+Re-measured in this same debugging session:
+0: kd> ? poi(nt!MmNonPagedPoolStart)
+Evaluate expression: -6047251005440 = fffffa80`03c08000

@@ -1,0 +1,35 @@
+SYSTEM_SERVICE_EXCEPTION (3b)
+An exception happened while executing a system service routine.
+Arguments:
+Arg1: 00000000c0000005, Exception code that caused the BugCheck
+Arg2: fffff880015ebf91, Address of the instruction which caused the BugCheck
+Arg3: fffff8800dd4e2c0, Address of the context record for the exception that caused the BugCheck
+Arg4: 0000000000000000, zero.
+
+Debug session time: Tue Nov 24 17:37:31.359 2026 (UTC - 6:00)
+System Uptime: 0 days 0:11:22.620
+
+Failure.Bucket:              0x3B_termdd!IcaChannelInputInternal
+Failure.Exception.IP.Address: 0xfffff880015ebf91
+Failure.Exception.IP.Module:  termdd
+Failure.Exception.IP.Offset:  0x2f91
+Hypervisor.Flags.ValueHex:    0x40 (VMware)
+
+CONTEXT: fffff8800dd4e2c0 -- (.cxr 0xfffff8800dd4e2c0)
+rax=7bfd58d50000019b rbx=fffffa800599e160 rcx=7bfd58d50000019b
+rdx=fffff8800dd4edf0 rsi=0000000000000000 rdi=fffffa8005123010
+rip=fffff880015ebf91 rsp=fffff8800dd4eca0 rbp=fffffa80051123a0
+
+termdd!IcaChannelInputInternal+0x17d:
+fffff880`015ebf91 ff10            call    qword ptr [rax] ds:002b:7bfd58d5`0000019b=????????????????
+
+PROCESS_NAME:  System
+
+Context: target 6 "Windows 7 SP1 / 2008 R2 (6.1.7601 x64 - Custom Lab)", GROOMBASE 0xfffffa8003c08000
+(measured live via WinDbg: ? poi(nt!MmNonPagedPoolStart)), GROOMSIZE left at default (250),
+GROOMCHANNEL RDPSND (default). Printed exploit target address 0xfffffa8013608000 confirmed
+algebraically as GROOMBASE + 250MB, i.e. the custom GROOMBASE was in active use.
+
+Re-measured in this same debugging session:
+0: kd> ? poi(nt!MmNonPagedPoolStart)
+Evaluate expression: -6047251005440 = fffffa80`03c08000

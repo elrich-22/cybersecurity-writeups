@@ -1,0 +1,30 @@
+SYSTEM_SERVICE_EXCEPTION (3b)
+An exception happened while executing a system service routine.
+Arguments:
+Arg1: 00000000c0000005, Exception code that caused the BugCheck
+Arg2: fffff88002b06f91, Address of the instruction which caused the BugCheck
+Arg3: fffff8800dfb62c0, Address of the context record for the exception that caused the BugCheck
+Arg4: 0000000000000000, zero.
+
+Debug session time: Tue Nov 24 18:32:56.397 2026 (UTC - 6:00)
+System Uptime: 0 days 0:11:36.673
+
+Failure.Bucket:              0x3B_termdd!IcaChannelInputInternal
+Failure.Exception.IP.Address: 0xfffff88002b06f91
+Failure.Exception.IP.Module:  termdd
+Failure.Exception.IP.Offset:  0x2f91
+Hypervisor.Flags.ValueHex:    0x40 (VMware)
+
+CONTEXT: fffff8800dfb62c0 -- (.cxr 0xfffff8800dfb62c0)
+rax=d6063f5c0000019b rbx=fffffa8005690680 rcx=d6063f5c0000019b
+rdx=fffff8800dfb6df0 rsi=0000000000000000 rdi=fffffa8004c9c450
+rip=fffff88002b06f91 rsp=fffff8800dfb6ca0 rbp=fffffa8005734d20
+
+termdd!IcaChannelInputInternal+0x17d:
+fffff880`02b06f91 ff10            call    qword ptr [rax] ds:002b:d6063f5c`0000019b=????????????????
+
+PROCESS_NAME:  svchost.exe
+
+Context: target 6 (GROOMBASE 0xfffffa8003c08000), GROOMSIZE lowered to 100, GROOMCHANNEL RDPSND.
+VM state NOT restored to a clean snapshot before this attempt (carried over from the previous
+crash/reboot cycle) -- noted as an uncontrolled variable at the time.
