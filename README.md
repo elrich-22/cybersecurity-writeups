@@ -4,7 +4,7 @@ Hands-on cybersecurity lab exercises in a **purple-team** style: each attack is 
 
 Each writeup documents an attack executed in a controlled, isolated home lab: the technique, the captured traffic analyzed with Wireshark, the indicators it leaves behind, the mapping to MITRE ATT&CK, and detection logic derived from the evidence.
 
-> All work in this repository is performed in a personal, network-isolated lab using intentionally vulnerable machines. No production systems, external networks, or third parties are involved.
+> All work in this repository is performed in a personal lab environment — either an isolated VM lab with intentionally vulnerable machines, or against the analyst's own authorized home network and hardware. No production systems, external networks, or third parties are involved.
 
 ---
 
@@ -12,6 +12,7 @@ Each writeup documents an attack executed in a controlled, isolated home lab: th
 
 | Writeup | Focus | Key skills demonstrated |
 |---|---|---|
+| [WPA2 Handshake Capture, Cracking — Deauth DoS](./wifi-wpa2-deauth-handshake-cracking-writeup.md) | Forcing a WPA2 4-way handshake via deauth spoofing, offline PSK cracking with rockyou, and a standalone deauth-flood DoS; includes the real diagnostic story of a first capture that lacked a complete handshake | 802.11 protocol-level attack reasoning, capture-timing diagnosis, offline password attack methodology, MITRE ATT&CK mapping, detection logic |
 | [Windows RDP BlueKeep — CVE-2019-0708](./bluekeep-cve-2019-0708-writeup.md) | Kernel use-after-free RCE via RDP; reproducible-crash diagnosis, GROOMBASE/GROOMSIZE tuning via live kernel debugging, and packet-level root-causing of a silent TCP backpressure failure | Kernel crash-dump analysis (WinDbg), exploit parameter tuning under negative results, packet-level diagnosis of exploitation failure, MITRE ATT&CK mapping, detection logic |
 | [ProFTPD mod_copy — CVE-2015-3306](./proftpd-modcopy-cve-2015-3306-writeup.md) | Unauthenticated FTP file copy chained into web-shell RCE; two-service trace and orphaned reverse-shell lineage | Packet analysis across FTP and HTTP, cross-service correlation, host artifact hunting, MITRE ATT&CK mapping, detection logic |
 | [UnrealIRCd Backdoor — CVE-2010-2075](./unrealircd-cve-2010-2075-writeup.md) | RCE via IRC service backdoor; timing behavior of the exploit and why it matters for detection | Controlled single-variable testing, traffic and timing analysis, process-lineage evidence, detection logic, MITRE ATT&CK mapping |
